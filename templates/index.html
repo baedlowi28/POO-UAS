@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Produk Kelompok Brizan kasep</title>
+</head>
+<body>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* CSS untuk kartu produk */
+        .product-card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+            height: 100%;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0,0,0,0.2);
+        }
+        .product-img {
+            height: 200px;
+            object-fit: contain;
+            padding: 15px;
+        }
+        .card-title {
+            font-size: 1rem;
+            height: 50px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        .price {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">TOKO ONLINE KELOMPOK BRIZAN, YUSUF, FATHI, BAEDLOWI, DONI</a>
+            <form class="d-flex ms-auto me-3" action="/" method="GET">
+            <input class="form-control me-2" type="search" name="search" 
+                placeholder="Cari produk..." value="{{ search_query or '' }}">
+            <button class="btn btn-outline-light" type="submit">Cari</button>
+            </form>
+        </div>
+    </nav>
+    <div class="container mt-4">
+    <div class="d-flex overflow-auto pb-3 gap-2">
+        <a href="/" class="btn {% if not search_query %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">
+            Semua
+        </a>
+        
+        <a href="/?search=beauty" class="btn {% if search_query == 'beauty' %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">
+            Beauty
+        </a>
+        
+        <a href="/?search=fragrances" class="btn {% if search_query == 'fragrances' %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">
+            Fragrances
+        </a>
+        
+        <a href="/?search=furniture" class="btn {% if search_query == 'furniture' %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">
+            Furniture
+        </a>
+    </div>
+    </div>
+
+    <!-- HERO SECTION -->
+    <div class="bg-light py-5 mb-4">
+        <div class="container text-center">
+            <h1 class="display-4">Selamat Datang di Toko Kami</h1>
+            <p class="lead">Temukan produk terbaik dengan harga menarik</p>
+        </div>
+    </div>
+
+    <!-- GRID PRODUK (BAGIAN INI YANG UTAMA) -->
+    <div class="container">
+        <h2 class="mb-4 text-center">Katalog Produk</h2>
+        
+        <!-- STATISTIK -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ products|length }}</h5>
+                        <p class="card-text">Total Produk</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- GRID PRODUK -->
+        <div class="row g-4">
+            {% for product in products %}
+            <div class="col-xl-3 col-lg-4 col-md-6">
+                <!-- KARTU PRODUK -->
+                <div class="card product-card h-100">
+                    <!-- Badge diskon -->
+                        {% if product.discountPercentage is defined and product.discountPercentage > 0 %}
+                            -{{ product.discountPercentage }}%
+                        {% endif %}
+                    
+                    <!-- Gambar produk -->
+                    <img src="{{ product.images[0] }}" 
+                         class="card-img-top product-img" 
+                         alt="{{ product.title }}">
+                    
+                    <div class="card-body d-flex flex-column">
+                        <!-- Kategori -->
+                        <small class="text-muted mb-1">{{ product.category|title }}</small>
+                        
+                        <!-- Judul produk -->
+                        <h5 class="card-title">{{ product.title }}</h5>
+                        
+                        <!-- Brand -->
+                        <p class="text-muted mb-2">
+                            <small>Brand: {{ product.brand }}</small>
+                        </p>
+                        
+                        <!-- Rating -->
+                        <div class="mb-2">
+                            <span class="badge bg-warning text-dark">
+                                ⭐ {{ product.rating }}/5
+                            </span>
+                            <small class="text-muted">({{ product.reviews|length }} ulasan)</small>
+                        </div>
+                        
+                        <!-- Harga -->
+                        <div class="mt-auto">
+                            <p class="price mb-2">${{ product.price }}</p>
+                            
+                            <!-- Tombol aksi -->
+                            <div class="d-grid gap-2">
+                                <a href="/product/{{ product.id }}" 
+                                   class="btn btn-primary btn-sm">
+                                    <i class="bi bi-eye"></i> Detail Produk
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Footer kartu -->
+                    <div class="card-footer bg-white border-0">
+                        <small class="text-muted">
+                            Stok: {{ product.stock }} unit
+                            {% if product.stock < 10 %}
+                            <span class="text-danger">(Terbatas!)</span>
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- PAGINATION (jika banyak produk) -->
+        {% if products|length > 12 %}
+        <nav aria-label="Page navigation" class="mt-5">
+            <ul class="pagination justify-content-center">
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" tabindex="-1">Sebelumnya</a>
+                </li>
+                <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                <li class="page-item"><a class="page-link" href="#">2</a></li>
+                <li class="page-item"><a class="page-link" href="#">3</a></li>
+                <li class="page-item">
+                    <a class="page-link" href="#">Selanjutnya</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-dark text-white py-4 mt-5">
+        <div class="container text-center">
+            <p>&copy; 2026 Toko Online. UAS OOP KELOMPOK BRIZAN, YUSUF, FATHI, BAEDLOWI, DONI.</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+</body>
+</html>
+</body>
+</html>

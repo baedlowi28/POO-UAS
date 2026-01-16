@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Produk</title>
+    <!-- Bootstrap CSS (opsional, untuk styling cepat) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+        .product-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .product-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .back-button {
+            margin-top: 20px;
+        }
+        .badge-custom {
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="product-container">
+            <!-- Tombol kembali ke halaman utama -->
+            <a href="index.html" class="btn btn-outline-primary mb-4">← Kembali ke Daftar Produk</a>
+
+            <!-- Judul Produk -->
+            <h1 class="mb-3">{{ product.title }}</h1>
+
+            <!-- Kategori dan Brand -->
+            <div class="mb-3">
+                <span class="badge bg-primary badge-custom">{{ product.category }}</span>
+                <span class="badge bg-secondary badge-custom">{{ product.brand }}</span>
+                <span class="badge bg-success badge-custom">Stok: {{ product.stock }}</span>
+                <span class="badge bg-warning text-dark badge-custom">Rating: {{ product.rating }}/5</span>
+            </div>
+
+            <!-- Gambar Produk -->
+            <div class="text-center">
+                <img src="{{ product.images[0] }}" alt="{{ product.title }}" class="product-image img-fluid">
+            </div>
+
+            <!-- Harga -->
+            <h2 class="text-primary mt-4">${{ product.price }}</h2>
+            <p class="text-muted">
+                Diskon: <span class="text-danger">{{ product.discountPercentage }}%</span> | 
+                Harga asli: <del>${{ "%.2f"|format(product.price / (1 - product.discountPercentage/100)) }}</del>
+            </p>
+
+            <!-- Deskripsi -->
+            <h4>Deskripsi</h4>
+            <p class="lead">{{ product.description }}</p>
+
+            <!-- Spesifikasi -->
+            <h4 class="mt-4">Spesifikasi</h4>
+            <table class="table table-bordered">
+                <tr>
+                    <th>SKU</th>
+                    <td>{{ product.sku }}</td>
+                </tr>
+                <tr>
+                    <th>Berat</th>
+                    <td>{{ product.weight }} g</td>
+                </tr>
+                <tr>
+                    <th>Dimensi</th>
+                    <td>{{ product.dimensions.width }} x {{ product.dimensions.height }} x {{ product.dimensions.depth }} cm</td>
+                </tr>
+                <tr>
+                    <th>Warna</th>
+                    <td>{{ product.color }}</td>
+                </tr>
+                <tr>
+                    <th>Garansi</th>
+                    <td>{{ product.warrantyInformation }}</td>
+                </tr>
+                <tr>
+                    <th>Pengiriman</th>
+                    <td>{{ product.shippingInformation }}</td>
+                </tr>
+                <tr>
+                    <th>Status Ketersediaan</th>
+                    <td>
+                        {% if product.availabilityStatus == 'In Stock' %}
+                            <span class="badge bg-success">Tersedia</span>
+                        {% else %}
+                            <span class="badge bg-danger">Habis</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Review -->
+            <h4 class="mt-4">Ulasan ({{ product.reviews|length }})</h4>
+            {% if product.reviews %}
+                <div class="list-group">
+                    {% for review in product.reviews %}
+                        <div class="list-group-item">
+                            <strong>{{ review.reviewerName }}</strong> 
+                            <span class="text-warning">★ {{ review.rating }}/5</span>
+                            <p class="mb-1">{{ review.comment }}</p>
+                            <small class="text-muted">{{ review.date }}</small>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted">Belum ada ulasan untuk produk ini.</p>
+            {% endif %}
+
+            <!-- Galeri Gambar Lainnya -->
+            {% if product.images|length > 1 %}
+                <h4 class="mt-4">Galeri Produk</h4>
+                <div class="row">
+                    {% for image in product.images[1:] %}
+                        <div class="col-md-3 col-6 mb-3">
+                            <img src="{{ image }}" class="img-thumbnail" alt="Gambar {{ loop.index }}">
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Tombol Aksi -->
+            <div class="d-flex gap-3 mt-5 justify-content-center" id="cartActions">
+    <!-- Tombol Tambah ke Keranjang -->
+    <button class="btn btn-success btn-action" id="addToCartBtn" 
+        data-bs-toggle="modal" data-bs-target="#quantityModal">
+    🛒 Tambah ke Keranjang
+    </button>
+    
+    <!-- Tombol Checkout (awalnya disabled) -->
+    <button class="btn btn-primary btn-action" id="checkoutBtn" onclick="goToCheckout()">
+    💳 Lanjut Checkout
+    </button>
+
+<!-- Tambahkan modal konfirmasi -->
+<div class="modal fade" id="cartModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">✅ Berhasil!</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>{{ product.title }}</strong> telah ditambahkan ke keranjang!</p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small>Total item: <span id="cartCount">0</span></small><br>
+                        <small>Total: $<span id="cartTotal">0</span></small>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+                            Lanjut Belanja
+                        </button>
+                        <a href="/cart" class="btn btn-sm btn-primary">
+                            Lihat Keranjang
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Quantity -->
+<div class="modal fade" id="quantityModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Pilih Jumlah</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <img src="{{ product.images[0] }}" alt="{{ product.title }}" style="max-height: 100px;">
+                    <h6 class="mt-2">{{ product.title }}</h6>
+                    <p class="text-muted">Stok: {{ product.stock }} unit</p>
+                    <button class="btn btn-success" id="confirmAddToCart" data-product-id="{{ product.id }}">
+                    🛒 Konfirmasi Tambah
+                    </button>
+                </div>
+                
+                <div class="input-group mb-3">
+                    <button class="btn btn-outline-secondary" type="button" id="minusQty">-</button>
+                    <input type="number" class="form-control text-center" id="quantityInput" value="1" min="1" max="{{ product.stock }}">
+                    <button class="btn btn-outline-secondary" type="button" id="plusQty">+</button>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success btn-action" id="addToCartBtn" 
+                        data-bs-toggle="modal" data-bs-target="#quantityModal">
+                    🛒 Tambah ke Keranjang
+                    </button>
+                    <button class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Batal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Bootstrap JS (opsional, jika butuh interaksi) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    function goToCheckout() {
+        // Mengarahkan pengguna ke rute /checkout
+        window.location.href = "/checkout";
+    }
+    document.getElementById('confirmAddToCart').addEventListener('click', function() {
+            const productId = this.getAttribute('data-product-id');
+            const quantity = document.getElementById('quantityInput').value;
+
+            // Logika mengirim data ke backend (Flask)
+            fetch('/api/cart/add', { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    product_id: productId, 
+                    quantity: parseInt(quantity) 
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Tutup modal quantity
+                    const qModal = bootstrap.Modal.getInstance(document.getElementById('quantityModal'));
+                    qModal.hide();
+
+                    // Tampilkan modal berhasil
+                    const cModal = new bootstrap.Modal(document.getElementById('cartModal'));
+                    document.getElementById('cartCount').innerText = data.cart_count;
+                    document.getElementById('cartTotal').innerText = data.cart_total;
+                    cModal.show();
+                }
+            })
+            .catch(err => console.error("Error:", err));
+        });
+
+        // Jangan lupa fungsi redirect checkout yang tadi
+        function goToCheckout() {
+            window.location.href = "/checkout";
+        }
+        // --- KODE TOMBOL PLUS/MINUS (Ketik di sini) ---
+        document.getElementById('plusQty').addEventListener('click', () => {
+            const input = document.getElementById('quantityInput');
+            // Menambah jumlah jika belum melebihi stok maksimum
+            if(parseInt(input.value) < parseInt(input.max)) {
+                input.value = parseInt(input.value) + 1;
+            }
+        });
+
+        document.getElementById('minusQty').addEventListener('click', () => {
+            const input = document.getElementById('quantityInput');
+            // Mengurangi jumlah jika masih di atas 1
+            if(parseInt(input.value) > 1) {
+                input.value = parseInt(input.value) - 1;
+            }
+        });
+        
+        // --- LANJUTKAN DENGAN KODE KONFIRMASI KERANJANG ---
+        document.getElementById('confirmAddToCart').addEventListener('click', function() {
+            // ... (kode fetch untuk tambah ke keranjang seperti yang dijelaskan sebelumnya)
+        });
+
+        function goToCheckout() {
+            window.location.href = "/checkout";
+        }
+    </script>
+    </body>
+</html>

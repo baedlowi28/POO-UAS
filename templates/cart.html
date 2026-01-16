@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keranjang Belanja</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .cart-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .cart-item {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .cart-img {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+        }
+        .quantity-input {
+            width: 70px;
+            text-align: center;
+        }
+        .empty-cart {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        .summary-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 20px;
+        }
+        .btn-checkout {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-weight: 600;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-shop"></i> Toko Online
+            </a>
+            <div class="d-flex align-items-center">
+                <a href="/" class="btn btn-light btn-sm me-2">
+                    <i class="bi bi-house"></i> Beranda
+                </a>
+                <a href="/cart" class="btn btn-light btn-sm position-relative">
+                    <i class="bi bi-cart3"></i> Keranjang
+                    {% if cart_count > 0 %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                        {{ cart_count }}
+                    </span>
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        <h1 class="mb-4"><i class="bi bi-cart3"></i> Keranjang Belanja</h1>
+        
+        {% if cart_count == 0 %}
+        <!-- Keranjang Kosong -->
+        <div class="empty-cart">
+            <div class="mb-4">
+                <i class="bi bi-cart-x" style="font-size: 80px; color: #ccc;"></i>
+            </div>
+            <h3 class="text-muted mb-3">Keranjang belanja Anda kosong</h3>
+            <p class="text-muted mb-4">Tambahkan beberapa produk terlebih dahulu</p>
+            <a href="/" class="btn btn-primary btn-lg">
+                <i class="bi bi-arrow-left"></i> Lanjutkan Belanja
+            </a>
+        </div>
+        {% else %}
+        
+        <div class="row">
+            <!-- Daftar Produk -->
+            <div class="col-lg-8">
+                <div class="cart-header d-flex justify-content-between mb-3">
+                    <h5>Produk ({{ cart_count }} item)</h5>
+                    <button class="btn btn-sm btn-outline-danger" id="clearCartBtn">
+                        <i class="bi bi-trash"></i> Kosongkan Keranjang
+                    </button>
+                </div>
+                
+                {% for item in cart_items %}
+                <div class="cart-item" id="cart-item-{{ item.id }}">
+                    <div class="row align-items-center">
+                        <!-- Gambar -->
+                        <div class="col-md-2">
+                            <img src="{{ item.image }}" alt="{{ item.title }}" class="cart-img">
+                        </div>
+                        
+                        <!-- Info Produk -->
+                        <div class="col-md-5">
+                            <h6 class="mb-1">{{ item.title }}</h6>
+                            <small class="text-muted">Kategori: {{ item.category }}</small><br>
+                            <small class="text-muted">Stok: {{ item.stock }}</small>
+                        </div>
+                        
+                        <!-- Quantity -->
+                        <div class="col-md-2">
+                            <div class="input-group">
+                                <button class="btn btn-outline-secondary minus-btn" 
+                                        data-id="{{ item.id }}"
+                                        type="button">-</button>
+                                <input type="number" 
+                                       class="form-control quantity-input" 
+                                       value="{{ item.quantity }}" 
+                                       min="1" 
+                                       max="{{ item.stock }}"
+                                       data-id="{{ item.id }}">
+                                <button class="btn btn-outline-secondary plus-btn" 
+                                        data-id="{{ item.id }}"
+                                        type="button">+</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Harga -->
+                        <div class="col-md-2 text-center">
+                            <div class="price fw-bold text-primary">
+                                ${{ "%.2f"|format(item.price * item.quantity) }}
+                            </div>
+                            <small class="text-muted">${{ item.price }}/item</small>
+                        </div>
+                        
+                        <!-- Hapus -->
+                        <div class="col-md-1 text-center">
+                            <button class="btn btn-outline-danger btn-sm remove-btn" 
+                                    data-id="{{ item.id }}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <!-- Tombol Lanjutkan Belanja -->
+                <div class="mt-4">
+                    <a href="/" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-left"></i> Lanjutkan Belanja
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Ringkasan Belanja -->
+            <div class="col-lg-4">
+                <div class="summary-card">
+                    <h5 class="mb-4">Ringkasan Belanja</h5>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal ({{ cart_count }} item)</span>
+                        <span class="fw-bold">${{ "%.2f"|format(cart_total) }}</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Ongkos Kirim</span>
+                        <span>
+                            {% if cart_total > 50 %}
+                            <span class="text-success">Gratis</span>
+                            {% else %}
+                            $5.00
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Pajak (10%)</span>
+                        <span>${{ "%.2f"|format(cart_total * 0.1) }}</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between mb-4">
+                        <h5>Total</h5>
+                        <h4 class="text-primary">
+                            ${{ "%.2f"|format(cart_total + (0 if cart_total > 50 else 5) + (cart_total * 0.1)) }}
+                        </h4>
+                    </div>
+                    
+                    <a href="/checkout" class="btn btn-checkout btn-lg">
+                        <i class="bi bi-lock"></i> Lanjut ke Pembayaran
+                    </a>
+                    
+                    <div class="mt-3 text-center">
+                        <small class="text-muted">
+                            <i class="bi bi-shield-check"></i> Pembayaran aman & terenkripsi
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Update quantity
+        document.querySelectorAll('.quantity-input').forEach(input => {
+            input.addEventListener('change', function() {
+                const productId = this.dataset.id;
+                const quantity = parseInt(this.value);
+                
+                if (quantity < 1) {
+                    this.value = 1;
+                    return;
+                }
+                
+                updateCart(productId, quantity);
+            });
+        });
+        
+        // Plus button
+        document.querySelectorAll('.plus-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const productId = this.dataset.id;
+                const input = document.querySelector(`input[data-id="${productId}"]`);
+                const max = parseInt(input.max);
+                let quantity = parseInt(input.value) + 1;
+                
+                if (quantity > max) {
+                    quantity = max;
+                    alert('Stok tidak mencukupi!');
+                }
+                
+                input.value = quantity;
+                updateCart(productId, quantity);
+            });
+        });
+        
+        // Minus button
+        document.querySelectorAll('.minus-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const productId = this.dataset.id;
+                const input = document.querySelector(`input[data-id="${productId}"]`);
+                let quantity = parseInt(input.value) - 1;
+                
+                if (quantity < 1) quantity = 1;
+                
+                input.value = quantity;
+                updateCart(productId, quantity);
+            });
+        });
+        
+        // Remove button
+        document.querySelectorAll('.remove-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const productId = this.dataset.id;
+                removeFromCart(productId);
+            });
+        });
+        
+        // Clear cart button
+        document.getElementById('clearCartBtn')?.addEventListener('click', function() {
+            if (confirm('Apakah Anda yakin ingin mengosongkan keranjang?')) {
+                clearCart();
+            }
+        });
+        
+        // API Functions
+        async function updateCart(productId, quantity) {
+            try {
+                const response = await fetch('/api/cart/update', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        product_id: productId,
+                        quantity: quantity
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    location.reload();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Gagal mengupdate keranjang');
+            }
+        }
+        
+        async function removeFromCart(productId) {
+            try {
+                const response = await fetch(`/api/cart/remove/${productId}`, {
+                    method: 'DELETE',
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    location.reload();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Gagal menghapus produk dari keranjang');
+            }
+        }
+        
+        async function clearCart() {
+            try {
+                const response = await fetch('/api/cart/clear', {
+                    method: 'DELETE',
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    location.reload();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Gagal mengosongkan keranjang');
+            }
+        }
+    </script>
+</body>
+</html>
